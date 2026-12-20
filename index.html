@@ -20,6 +20,8 @@
     height: 100%;
     background: #ffffff;
     overflow: hidden;
+    overflow-anchor: none;
+    overscroll-behavior: none;
     -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
   }
@@ -31,6 +33,7 @@
     border: 0;
     display: block;
     background: #ffffff;
+    overflow-anchor: none;
   }
   #splash {
     position: fixed;
@@ -105,7 +108,20 @@
   }
 
   var task = null;
-  frame.addEventListener('load', hideSplash);
+  // V6.7.5: 재로그인·새로 열기 때 바깥 wrapper 스크롤도 항상 맨 위(0)로 초기화하고
+  // 안쪽 앱(MONK)에도 맨 위 복귀 메시지를 보낸다.
+  function resetOuterTop() {
+    try { window.scrollTo(0, 0); } catch (e) {}
+    try { document.documentElement.scrollTop = 0; document.body.scrollTop = 0; } catch (e) {}
+  }
+  function askAppTop() {
+    try { frame.contentWindow.postMessage({ monk: 'top' }, '*'); } catch (e) {}
+  }
+  frame.addEventListener('load', function () { resetOuterTop(); askAppTop(); hideSplash(); });
+  window.addEventListener('pageshow', function () { resetOuterTop(); askAppTop(); });
+  window.addEventListener('focus', resetOuterTop);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) resetOuterTop(); });
+  resetOuterTop();
   // Safety: never leave the splash covering the app indefinitely.
   setTimeout(hideSplash, 12000);
 })();
